@@ -1,0 +1,24 @@
+MODALIMA: TIENDA DE ROPA EN LÍNEA CON PANEL DE MACHINE LEARNING
+
+Abre index.html con doble clic (los archivos deben estar juntos).
+
+DÓNDE PONER LAS FOTOS
+Carpeta: img (dentro de tienda-ropa-ml). Un archivo JPG por producto, con estos nombres:
+  1.jpg  Polo Pima Esencial
+  2.jpg  Vestido Lino Mar
+  3.jpg  Casaca Denim Costa
+  4.jpg  Jean Recto Clásico
+  5.jpg  Hoodie Andino
+  6.jpg  Falda Plisada
+  7.jpg  Polo Rayas Sol
+  8.jpg  Vestido Noche
+Recomendado: fotos verticales (800 x 1000 px). Si falta una foto, se muestra el dibujo en su lugar.
+Para cambiar productos o precios, edita la lista PROD al inicio de store.js. El producto nuevo usa el siguiente número (9.jpg...).
+
+CHATBOT CON GEMINI (Google AI Studio)
+1. Entra a https://aistudio.google.com/apikey y pulsa Create API key.
+2. Abre el chat (botón redondo), despliega "Configurar Gemini" y pega la clave.
+3. El modelo por defecto es gemini-2.5-flash. Cámbialo ahí si Google lo renombra.
+
+SEGURIDAD
+La clave queda visible para quien use la página. Si la publicas, haz la llamada a Gemini desde un servidor tuyo.

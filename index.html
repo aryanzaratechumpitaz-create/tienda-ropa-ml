@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModaLima</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="promo">Envío gratis desde S/ 150 en toda la colección</div><div class="top"><div class="brand">ModaLima</div>
+<div class="menu"><button class="nv on" data-v="shop">Tienda</button><button class="nv" data-v="ml">Panel de datos</button><span id="cart" aria-live="polite">Carrito: 0</span></div></div>
+<main>
+<div id="shop" class="view on">
+<div class="hero"><div><h2>Ropa para todos los días, hecha con calma</h2><p>Polos, vestidos y casacas con telas suaves y cortes que se quedan contigo toda la temporada.</p><button class="big" id="go">Ver colección</button></div><div class="pics" id="pics"></div></div>
+<div class="chips" id="chips"></div><div class="grid" id="grid"></div>
+</div>
+<div id="ml" class="view">
+<h2 style="margin:0 0 6px">Panel de datos de ModaLima</h2>
+<p style="color:var(--mut);margin-top:0">Así aprende la tienda de sus clientes y de sus pedidos.</p>
+<div class="steps"><div><b>1. Elige el modelo</b><br>Clasificador, regresor, clustering o SVM.</div><div><b>2. Agrega datos</b><br>Haz clic en el lienzo o genera ejemplos.</div><div><b>3. Mira el error</b><br>Compara entrenamiento contra test.</div></div>
+<nav role="tablist"><button class="tab" role="tab" data-t="lab" aria-selected="true">Modelos</button><button class="tab" role="tab" data-t="err" aria-selected="false">Error de entrenamiento y test</button></nav>
+<section id="lab" class="on">
+<div class="row" id="models"></div>
+<div class="row" id="clsRow"><span>Tipo de cliente o pedido:</span><button class="btn" data-c="0" style="border-color:#e4572e">No compra</button><button class="btn" data-c="1" style="border-color:#2e86ab">Compra</button></div>
+<div class="row"><label>Ajuste: <span id="plab"></span> <input type="range" id="prm"></label><button class="btn" id="gen">Generar datos de ejemplo</button><button class="btn" id="clr">Limpiar</button></div>
+<canvas id="cv" width="560" height="400" aria-label="Lienzo: haz clic para agregar puntos"></canvas>
+<p style="color:var(--mut);margin:6px 0">Círculo lleno = dato de entrenamiento. Círculo vacío = dato de test, que el modelo no usa para aprender.</p>
+<div class="note" id="expl"></div>
+</section>
+<section id="err">
+<p>Son los mismos puntos del lienzo. Cada punto cae al azar en entrenamiento (70%) o test (30%).</p>
+<div class="cards"><div class="stat"><span>Error de entrenamiento</span><b id="etr" style="color:var(--tr)">–</b></div><div class="stat"><span>Error de test</span><b id="ete" style="color:var(--te)">–</b></div><div class="stat"><span>Diferencia (test − entrenamiento)</span><b id="egap">–</b></div></div>
+<div class="note" id="verdict"></div>
+<h3 id="ctitle" style="margin-bottom:6px"></h3><canvas id="chart" width="560" height="270"></canvas>
+<p style="color:var(--mut)"><span style="color:var(--tr)">■</span> entrenamiento &nbsp; <span style="color:var(--te)">■</span> test &nbsp; Línea punteada = ajuste actual.</p>
+<dl><dt>Error de entrenamiento</dt><dd>Qué tan mal le va al modelo con los datos que usó para aprender.</dd><dt>Error de test</dt><dd>Qué tan mal le va con datos nuevos. Mide si generaliza.</dd><dt>Sobreajuste</dt><dd>Entrenamiento muy bajo y test alto: memorizó en vez de aprender.</dd><dt>Subajuste</dt><dd>Ambos errores altos: el modelo es demasiado simple.</dd></dl>
+</section>
+</div>
+</main>
+<button class="fab" id="fab" aria-label="Abrir chat">💬</button>
+<div class="cw" id="cw"><h4>Asistente ModaLima</h4><div id="msgs"></div>
+<div class="row"><input type="text" id="q" placeholder="Escribe tu pregunta" aria-label="Pregunta"><button class="btn sel" id="send">Enviar</button></div>
+<details><summary>Configurar Gemini</summary><input type="password" id="key" placeholder="API key de Google AI Studio" style="width:100%;margin:6px 0"><input type="text" id="mdl" value="gemini-2.5-flash" style="width:100%"></details></div>
+<script src="app.js"></script><script src="store.js"></script></body></html>
