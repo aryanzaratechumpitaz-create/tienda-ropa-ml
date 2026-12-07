@@ -1,6 +1,6 @@
 // Servidor backend de ModaLima
-// Sirve la página y hace de proxy para la IA (la API key NUNCA sale al navegador).
-require('dotenv').config();
+// Sirve la página (desde ../frontend) y hace de proxy para la IA (la API key NUNCA sale al navegador).
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -12,7 +12,7 @@ const AI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(__dirname)); // sirve index.html, app.js, style.css, img...
+app.use(express.static(path.join(__dirname, '..', 'frontend'))); // sirve index.html, app.js, style.css, img...
 
 // Endpoint de IA: el navegador llama a /api/chat y el servidor llama a Gemini.
 app.post('/api/chat', async (req, res) => {
