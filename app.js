@@ -1,4 +1,12 @@
 
+/* ===== CONFIGURACIÓN DE LA IA (Gemini) =====
+   La API key se guarda en el archivo .env del SERVIDOR (server.js) y NUNCA llega al navegador.
+   El chat llama a /api/chat y el servidor hace la petición a Gemini.
+   Si abres index.html directamente (sin servidor), como respaldo puedes poner la clave aquí.
+   Consíguela gratis en https://aistudio.google.com/apikey */
+const AI_KEY='';                       // solo para uso sin servidor (no recomendado)
+const AI_MODEL='gemini-3.5-flash-lite';     // modelo por defecto
+
 const W=560,H=400,PAL=['#e4572e','#2e86ab','#76b041','#f2a541','#8e5ea2','#2ab7a9','#d1495b','#555'];
 const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
 const MODES={
@@ -12,6 +20,15 @@ svm:{n:'SVM: devoluciones',min:-4,max:0,v:-2,lab:v=>'λ = 10^'+v,
  e:'Escenario: anticipar qué pedidos terminarán en devolución. Busca la recta que separa las dos clases con el margen más ancho (líneas punteadas). λ grande da margen ancho y tolerante; λ pequeño exige separar casi todo.'}};
 const CN={clf:['No compra','Compra'],svm:['Se queda con la prenda','Devuelve la prenda']};
 const AX={clf:['Minutos en la tienda →','Prendas vistas →'],reg:['Mes del año →','Ventas →'],clu:['Gasto anual →','Compras por año →'],svm:['Precio de la prenda →','Tallas probadas →']};
+/* Configuración del panel de predicción según cada modelo.
+   l1/l2 = etiquetas de los 2 inputs (l2=null para regresor, que solo usa el eje X).
+   xmax/ymax = rango esperado de cada entrada para mapear al canvas. def = valores por defecto. */
+const PRED={
+ clf:{l1:'Minutos en la tienda:',l2:'Prendas vistas:',xmax:100,ymax:20,def:[30,5]},
+ svm:{l1:'Precio de la prenda (S/):',l2:'Tallas probadas:',xmax:300,ymax:15,def:[80,5]},
+ reg:{l1:'Mes del año (1-12):',l2:null,xmax:12,ymax:1,def:[6,0]},
+ clu:{l1:'Gasto anual (S/):',l2:'Compras por año:',xmax:5000,ymax:30,def:[1500,8]}
+};
 let mode='clf',cls=0,pts=[],S=7;
 const rnd=()=>(S=S*16807%2147483647)/2147483647;
 const nx=x=>x/W,ny=y=>1-y/H;
@@ -53,6 +70,7 @@ function draw(){
  ctx.fillStyle='#888';ctx.font='12px sans-serif';ctx.fillText(AX[mode][0],W/2-50,H-6);ctx.save();ctx.translate(14,H/2+30);ctx.rotate(-Math.PI/2);ctx.fillText(AX[mode][1],0,0);ctx.restore();
  $('#etr').textContent=fmt(r.tr);$('#ete').textContent=fmt(r.te);$('#egap').textContent=isNaN(r.tr+r.te)?'–':fmt(r.te-r.tr);
  verdict(r);chart();
+ if($('#predout'))doPredict();
 }
 function verdict(r){let t;const g=r.te-r.tr;
  if(isNaN(g))t='Faltan datos. Agrega puntos o usa "Generar datos de ejemplo" (en SVM necesitas ambas clases).';
@@ -78,7 +96,11 @@ function gen(){pts=[];const g=()=>(rnd()+rnd()+rnd()-1.5)*2,add=(x,y,c)=>pts.pus
  else for(let i=0;i<60;i++){const c=i%2;add((c?390:170)+g()*80,200+g()*100,c)}
  draw()}
 function setMode(m){mode=m;const M=MODES[m],p=$('#prm');p.min=M.min;p.max=M.max;p.value=M.v;p.step=1;$('#plab').textContent=M.lab(M.v);$('#expl').textContent=M.e;if(CN[m])document.querySelectorAll('#clsRow .btn').forEach((b,i)=>b.textContent=CN[m][i]);
- document.querySelectorAll('#models .btn').forEach(b=>b.classList.toggle('sel',b.dataset.m==m));$('#clsRow').style.display=(m=='clf'||m=='svm')?'flex':'none';draw()}
+ document.querySelectorAll('#models .btn').forEach(b=>b.classList.toggle('sel',b.dataset.m==m));$('#clsRow').style.display=(m=='clf'||m=='svm')?'flex':'none';
+ /* Ajusta el panel de predicción al modelo actual. */
+ const P=PRED[m];$('#pl1').textContent=P.l1;
+ if(P.l2){$('#pl2wrap').style.display='';$('#pl2').textContent=P.l2;}else{$('#pl2wrap').style.display='none';}
+ $('#pmin').value=P.def[0];$('#pprend').value=P.def[1];draw()}
 Object.entries(MODES).forEach(([k,M])=>{const b=document.createElement('button');b.className='btn';b.dataset.m=k;b.textContent=M.n;b.onclick=()=>setMode(k);$('#models').append(b)});
 $('#prm').oninput=e=>{MODES[mode].v=+e.target.value;$('#plab').textContent=MODES[mode].lab(MODES[mode].v);draw()};
 document.querySelectorAll('#clsRow .btn').forEach(b=>b.onclick=()=>{cls=+b.dataset.c;document.querySelectorAll('#clsRow .btn').forEach(x=>x.classList.toggle('sel',x==b))});
@@ -87,16 +109,68 @@ cv.onclick=e=>{const r=cv.getBoundingClientRect();pts.push({x:(e.clientX-r.left)
 $('#gen').onclick=gen;$('#clr').onclick=()=>{pts=[];draw()};
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x==t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==t.dataset.t));if(t.dataset.t=='err')draw()});
 /* Chatbot */
-const hist=[];
+const hist=[],KEY_STORE='modalima_gemini_key';
 function say(t,c){const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('#msgs').append(d);$('#msgs').scrollTop=1e9;return d}
-function ctxTxt(){const r=evalM(MODES[mode].v);return 'Eres el asistente de ModaLima, tienda de ropa en línea. Catálogo: '+PROD.map(p=>p.n+' S/'+p.p).join(', ')+'. Ayudas con las prendas y explicas el Machine Learning del panel de datos con ejemplos de la tienda. Responde en español, con ejemplos simples y breves. Estado actual del laboratorio: modelo='+MODES[mode].n+', ajuste='+MODES[mode].lab(MODES[mode].v)+', puntos='+pts.length+', error de entrenamiento='+fmt(r.tr)+', error de test='+fmt(r.te)+'.'}
-async function send(){const q=$('#q').value.trim(),key=$('#key').value.trim();if(!q)return;
- if(!key){say('Primero pega tu API key de Google AI Studio arriba.','b');return}
- $('#q').value='';say(q,'u');hist.push({role:'user',parts:[{text:q}]});const w=say('Pensando...','b');
- try{const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('#mdl').value.trim())+':generateContent',
-  {method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:ctxTxt()}]},contents:hist})});
-  const d=await res.json();if(!res.ok)throw new Error(d.error?.message||res.status);
-  const t=d.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'(respuesta vacía)';w.textContent=t;hist.push({role:'model',parts:[{text:t}]})}
+function ctxTxt(){const r=evalM(MODES[mode].v);return 'Eres el asistente de ModaLima, tienda de ropa en línea. Catálogo: '+PROD.map(p=>p.n+' S/'+p.p).join(', ')+'. Ayudas con las prendas y explicas el Machine Learning del panel de datos con ejemplos de la tienda. Responde en español, con ejemplos simples y breves. Estado actual del laboratorio: modelo='+MODES[mode].n+', ajuste='+MODES[mode].lab(MODES[mode].v)+', puntos='+pts.length+', error de entrenamiento='+fmt(r.tr)+', error de test='+fmt(r.te)+'. Si el usuario pide una predicción, el sistema YA la calculó con el modelo real y te la dará en el mensaje: solo confírmala, explícala brevemente y usa el resultado tal cual.'}
+/* Calcula la predicción con el modelo actual del canvas. Devuelve texto con el resultado. */
+function predict(a,b){
+ const P=PRED[mode];a=Math.max(0,Math.min(P.xmax,+a||0));if(P.l2)b=Math.max(0,Math.min(P.ymax,+b||0));
+ const r=evalM(MODES[mode].v),M=r.M;
+ if(!M)return 'Aún no hay datos para predecir. Pulsa "Generar datos de ejemplo" y vuelve a intentarlo.';
+ const x=Math.max(10,Math.min(W-10,(a/P.xmax)*(W-20)+10));
+ if(mode==='reg'){
+  if(!M.f)return 'Aún no hay datos para predecir ventas. Pulsa "Generar datos de ejemplo".';
+  const y=M.f(x);const ventas=Math.max(0,Math.round(y*20000));
+  return 'Mes '+a+' del año. Según el Regresor (grado '+MODES.reg.v+'), ventas estimadas => S/ '+ventas+'.';
+ }
+ const y=Math.max(10,Math.min(H-10,H-10-(b/P.ymax)*(H-20)));
+ if(mode==='clu'){
+  const[g,d]=M.near(x,y);
+  return 'Cliente: S/ '+a+' de gasto anual y '+b+' compras/año. Según Clustering (k='+MODES.clu.v+') => pertenece al GRUPO '+(g+1)+' (distancia a su centro: '+d.toFixed(3)+').';
+ }
+ const compra=M.predict(x,y);
+ if(mode==='svm')return 'Prenda de S/ '+a+' con '+b+' tallas probadas. Según SVM => '+(compra?'🔄 DEVOLVERÁ LA PRENDA':'✅ SE QUEDA CON LA PRENDA')+'.';
+ return 'Cliente: '+a+' min en la tienda y '+b+' prendas vistas. Según Clasificador (k='+MODES.clf.v+') => '+(compra?'✅ SÍ COMPRARÁ':'❌ NO COMPRARÁ')+'.';
+}
+function doPredict(){const a=+$('#pmin').value,b=+$('#pprend').value;$('#predout').textContent=predict(a,b)}
+$('#predbtn').onclick=doPredict;$('#pmin').oninput=doPredict;$('#pprend').oninput=doPredict;
+/* Detecta una petición de predicción en el chat y la calcula con el modelo real. */
+function tryPredict(q){
+ const esPred=/predic|comprar[áa]|va a compr|compraría|comprara|si compra|prediga|venta|devoluci[oó]n|grupo|segmento|clasifica/i.test(q);
+ if(!esPred) return null;
+ const nums=(q.match(/-?\d+(\.\d+)?/g)||[]).map(Number);
+ const P=PRED[mode];let a,b;
+ if(P.l2){
+  if(nums.length>=2){a=nums[0];b=nums[1];}
+  else if(nums.length===1){a=nums[0];b=P.def[1];}
+  else {a=P.def[0];b=P.def[1];}
+ } else {a=nums[0]||P.def[0];b=0;}
+ return predict(a,b);
+}
+/* La clave está en el servidor (.env). Como respaldo sin servidor, se lee de AI_KEY o localStorage. */
+const keySaved=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
+const getKey=()=>((AI_KEY||'').trim()||keySaved()).trim();
+const getModel=()=>AI_MODEL;
+async function send(){const q=$('#q').value.trim();if(!q)return;const key=getKey();const viaServer=location.protocol.startsWith('http');
+ if(!key&&!viaServer){say('Falta la API key de Gemini. Usa el servidor (npm start) con la clave en .env, o ponla en AI_KEY de app.js.','b');return}
+ $('#q').value='';say(q,'u');
+ /* Si pide una predicción, la calculamos con el modelo real y se la pasamos a la IA. */
+ const pred=tryPredict(q);
+ const prompt=pred?q+'\n\n[DATO DEL SISTEMA: '+pred+']':q;
+ hist.push({role:'user',parts:[{text:prompt}]});const w=say('Pensando...','b');
+ try{
+  const system=ctxTxt();let t;
+  if(viaServer){
+   const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system,contents:hist})});
+   const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);
+   t=d.text;
+  } else {
+   const res=await fetch('https://generativelanguage.googleapis.com/v1/models/'+encodeURIComponent(getModel())+':generateContent',
+    {method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:hist})});
+   const d=await res.json();if(!res.ok)throw new Error(d.error?.message||res.status);
+   t=d.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'(respuesta vacía)';
+  }
+  w.textContent=t;hist.push({role:'model',parts:[{text:t}]})}
  catch(e){w.textContent='No se pudo conectar: '+e.message+'. Revisa la clave, el nombre del modelo y tu conexión.';hist.pop()}}
 $('#send').onclick=send;$('#q').onkeydown=e=>{if(e.key=='Enter')send()};
 say('Hola, soy el asistente de ModaLima. Pregúntame por las prendas o por el panel de datos.','b');

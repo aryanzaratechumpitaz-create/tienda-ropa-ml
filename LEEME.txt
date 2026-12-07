@@ -1,6 +1,14 @@
 MODALIMA: TIENDA DE ROPA EN LÍNEA CON PANEL DE MACHINE LEARNING
 
-Abre index.html con doble clic (los archivos deben estar juntos).
+DOS FORMAS DE ABRIR LA PÁGINA
+A) Con el SERVIDOR (recomendado, más seguro):
+   1. Instala dependencias una sola vez:  npm install
+   2. Arranca el servidor:                 npm start
+   3. Abre en el navegador:                http://localhost:3000
+   La API key de Gemini queda en el archivo .env del servidor y NO es visible en el navegador.
+
+B) Sin servidor (solo para probar rápido):
+   Abre index.html con doble clic. La IA necesitará que pegues la clave en el chat o en AI_KEY de app.js.
 
 DÓNDE PONER LAS FOTOS
 Carpeta: img (dentro de tienda-ropa-ml). Un archivo JPG por producto, con estos nombres:
@@ -16,9 +24,29 @@ Recomendado: fotos verticales (800 x 1000 px). Si falta una foto, se muestra el 
 Para cambiar productos o precios, edita la lista PROD al inicio de store.js. El producto nuevo usa el siguiente número (9.jpg...).
 
 CHATBOT CON GEMINI (Google AI Studio)
+Con el servidor: la clave está en el archivo .env (GEMINI_API_KEY). El chat funciona solo, sin pegar nada.
 1. Entra a https://aistudio.google.com/apikey y pulsa Create API key.
-2. Abre el chat (botón redondo), despliega "Configurar Gemini" y pega la clave.
-3. El modelo por defecto es gemini-2.5-flash. Cámbialo ahí si Google lo renombra.
+2. El modelo por defecto es gemini-3.5-flash-lite. Cámbialo en .env si Google lo renombra.
+
+ARCHIVOS DEL BACKEND
+- server.js     : servidor Express que sirve la página y hace de proxy a Gemini.
+- package.json  : dependencias (express, cors, dotenv).
+- .env          : API key y configuración (NO subir a GitHub).
+- .env.example  : plantilla para copiar como .env.
+- .gitignore    : evita subir node_modules y .env.
 
 SEGURIDAD
-La clave queda visible para quien use la página. Si la publicas, haz la llamada a Gemini desde un servidor tuyo.
+Usando el servidor, la clave NUNCA llega al navegador. Si publicas el proyecto, nunca incluyas tu .env.
+
+CÓMO SUBIR A VERCEL (conectado a GitHub)
+1. Sube TODO este proyecto a tu repositorio de GitHub (el .env NO se sube, está en .gitignore).
+2. En Vercel, importa/actualiza el repositorio.
+3. En Settings → Environment Variables, agrega:
+     GEMINI_API_KEY = tu clave de Google AI Studio
+4. En Settings → General, asegúrate de:
+     - Framework Preset: Other
+     - Build Command: (vacío)
+     - Output Directory: .
+     - Install Command: npm install
+5. Pulsa Deploy. Vercel usará api/chat.js como función serverless.
+6. La página abre sola y el chat funciona (la clave está en Vercel, no en el código).

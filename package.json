@@ -1,0 +1,16 @@
+{
+  "name": "modalima",
+  "version": "1.0.0",
+  "description": "Tienda de ropa con panel de Machine Learning y asistente IA",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  }
+}

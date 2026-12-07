@@ -19,6 +19,15 @@
 <div class="row"><label>Ajuste: <span id="plab"></span> <input type="range" id="prm"></label><button class="btn" id="gen">Generar datos de ejemplo</button><button class="btn" id="clr">Limpiar</button></div>
 <canvas id="cv" width="560" height="400" aria-label="Lienzo: haz clic para agregar puntos"></canvas>
 <p style="color:var(--mut);margin:6px 0">Círculo lleno = dato de entrenamiento. Círculo vacío = dato de test, que el modelo no usa para aprender.</p>
+<div class="predbox">
+ <h3 style="margin:14px 0 8px">🧠 Predicción del modelo</h3>
+ <div class="row">
+  <label><span id="pl1">Minutos en la tienda:</span> <input type="number" id="pmin" value="30" min="0" style="width:78px"></label>
+  <label id="pl2wrap"><span id="pl2">Prendas vistas:</span> <input type="number" id="pprend" value="5" min="0" style="width:78px"></label>
+  <button class="btn sel" id="predbtn">Predecir</button>
+ </div>
+ <div class="note" id="predout">Pulsa "Predecir" para ver el resultado del modelo actual.</div>
+</div>
 <div class="note" id="expl"></div>
 </section>
 <section id="err">
@@ -34,5 +43,5 @@
 <button class="fab" id="fab" aria-label="Abrir chat">💬</button>
 <div class="cw" id="cw"><h4>Asistente ModaLima</h4><div id="msgs"></div>
 <div class="row"><input type="text" id="q" placeholder="Escribe tu pregunta" aria-label="Pregunta"><button class="btn sel" id="send">Enviar</button></div>
-<details><summary>Configurar Gemini</summary><input type="password" id="key" placeholder="API key de Google AI Studio" style="width:100%;margin:6px 0"><input type="text" id="mdl" value="gemini-2.5-flash" style="width:100%"></details></div>
+</div>
 <script src="app.js"></script><script src="store.js"></script></body></html>
